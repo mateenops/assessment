@@ -1,0 +1,304 @@
+{
+  "info": {
+    "name": "School Management System",
+    "_postman_id": "school-mgmt-api-v1",
+    "description": "Student CRUD + Auth endpoints for the School Management System backend running on localhost:5007",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5007",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Postman stores cookies automatically — we just need the csrfToken",
+                  "// because it has to be sent as a header on every protected request",
+                  "const csrfCookie = pm.cookies.get('csrfToken');",
+                  "if (csrfCookie) {",
+                  "    pm.collectionVariables.set('csrfToken', csrfCookie);",
+                  "    console.log('CSRF token saved:', csrfCookie);",
+                  "} else {",
+                  "    console.warn('csrfToken cookie not found — check that the backend is running');",
+                  "}",
+                  "",
+                  "pm.test('Login successful', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin@school-admin.com\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Logs in and saves the csrfToken as a collection variable. Run this first before any other request."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const csrfCookie = pm.cookies.get('csrfToken');",
+                  "if (csrfCookie) {",
+                  "    pm.collectionVariables.set('csrfToken', csrfCookie);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            },
+            "description": "Issues a new access token using the refresh token cookie. Also updates the csrfToken variable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "item": [
+        {
+          "name": "Get All Students",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students"],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "",
+                  "description": "Filter by student name",
+                  "disabled": true
+                },
+                {
+                  "key": "className",
+                  "value": "",
+                  "description": "Filter by class e.g. 10A",
+                  "disabled": true
+                },
+                {
+                  "key": "section",
+                  "value": "",
+                  "description": "Filter by section e.g. A",
+                  "disabled": true
+                },
+                {
+                  "key": "roll",
+                  "value": "",
+                  "description": "Filter by roll number",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns all students. Enable query params to filter results. Returns 404 when no students exist."
+          }
+        },
+        {
+          "name": "Create Student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Student created', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@school.com\",\n  \"gender\": \"Female\",\n  \"dob\": \"2010-03-20\",\n  \"phone\": \"1234567890\",\n  \"admissionDate\": \"2024-01-10\",\n  \"class\": null,\n  \"section\": null,\n  \"roll\": null,\n  \"fatherName\": \"Robert Doe\",\n  \"fatherPhone\": \"0987654321\",\n  \"motherName\": \"Mary Doe\",\n  \"motherPhone\": \"1122334455\",\n  \"guardianName\": null,\n  \"guardianPhone\": null,\n  \"relationOfGuardian\": null,\n  \"currentAddress\": \"123 Main Street\",\n  \"permanentAddress\": \"123 Main Street\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students"]
+            },
+            "description": "Creates a new student. Also sends a verification email (may fail in dev — student is still created). Change the email field to avoid duplicate errors on repeated runs."
+          }
+        },
+        {
+          "name": "Get Student Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students", "{{studentId}}"]
+            },
+            "description": "Returns full profile for a single student. Set the studentId collection variable or replace it in the URL."
+          }
+        },
+        {
+          "name": "Update Student",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe Updated\",\n  \"email\": \"jane.updated@school.com\",\n  \"gender\": \"Female\",\n  \"dob\": \"2010-03-20\",\n  \"phone\": \"9999999999\",\n  \"admissionDate\": \"2024-01-10\",\n  \"class\": null,\n  \"section\": null,\n  \"roll\": null,\n  \"fatherName\": \"Robert Doe\",\n  \"fatherPhone\": \"0987654321\",\n  \"motherName\": \"Mary Doe\",\n  \"motherPhone\": \"1122334455\",\n  \"guardianName\": null,\n  \"guardianPhone\": null,\n  \"relationOfGuardian\": null,\n  \"currentAddress\": \"456 New Street\",\n  \"permanentAddress\": \"456 New Street\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students", "{{studentId}}"]
+            },
+            "description": "Updates an existing student's details via the student_add_update stored procedure."
+          }
+        },
+        {
+          "name": "Disable Student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students", "{{studentId}}", "status"]
+            },
+            "description": "Disables a student account. Records the reviewer ID and timestamp."
+          }
+        },
+        {
+          "name": "Enable Student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "students", "{{studentId}}", "status"]
+            },
+            "description": "Re-enables a previously disabled student account."
+          }
+        }
+      ]
+    }
+  ]
+}
